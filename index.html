@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>세대 공감 & 꼰대력 진단 퀴즈</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 폰트 및 기본 스타일 */
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Square+Neo:wght@300;400;700;800&display=swap');
+        
+        body {
+            font-family: 'Nanum Square Neo', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .quiz-container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .score-box {
+            /* 보라색 디자인에 맞게 점수 박스 색상도 조정 */
+            background-color: #f5f3ff;
+            border: 2px solid #8b5cf6;
+        }
+        .progress-bar {
+            height: 10px;
+            border-radius: 9999px;
+            background-color: #e5e7eb;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.5s ease-in-out;
+        }
+        /* 디자인 포인트: 그라데이션 */
+        .gradient-header {
+            background: linear-gradient(135deg, #6b46c1, #a78bfa);
+            color: white;
+        }
+        .gradient-button {
+            background: linear-gradient(90deg, #6b46c1, #a78bfa);
+            transition: all 0.3s ease;
+        }
+        .gradient-button:hover {
+            background: linear-gradient(90deg, #5a3aae, #9471f4);
+            transform: translateY(-1px);
+        }
+        .gradient-button:active {
+            transform: translateY(1px);
+        }
+        /* 로고 스타일링 */
+        .yonsei-logo {
+            width: 80px;  /* 로고 크기 조절 */
+            height: auto; 
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+<div id="app" class="quiz-container">
+    
+    <!-- 1. 시작 화면 (Start Screen) -->
+    <section id="start-section" class="card bg-white w-full rounded-xl transition-all duration-500 max-w-md overflow-hidden">
+        <!-- 헤더 배너 -->
+        <div class="gradient-header text-center p-6 rounded-t-xl">
+            <h1 class="text-2xl font-extrabold">
+                세대 공감 & 꼰대력 진단
+            </h1>
+        </div>
+        
+        <div class="p-8">
+            <h2 class="text-xl font-bold text-gray-800 text-center mt-2">
+                AI·디지털 시대, 당신의 소통 지수는?
+            </h2>
+            <p class="mt-2 text-sm text-gray-600 text-center mb-6 leading-relaxed">
+                언어, 문화, 가치관 차이를 이해하고<br>
+                내가 혹시 '젊은 꼰대'는 아닌지 확인해보세요!<br>
+                (총 15문항)
+            </p>
+            
+            <label for="name-input" class="block text-sm font-medium text-gray-700 mb-2">이름을 입력해 주세요:</label>
+            <input type="text" id="name-input" placeholder="이름 또는 별명" 
+                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500 text-gray-700 transition duration-200"
+                   onkeypress="handleEnterKey(event)">
+            
+            <button id="start-button" class="gradient-button w-full text-white font-bold py-3 mt-6 rounded-lg shadow-lg" onclick="startQuiz()">
+                진단 시작하기
+            </button>
+            
+            <div class="text-center mt-8 space-y-2 flex flex-col items-center">
+                <!-- 요청하신 연세대학교 로고 URL 적용 -->
+                <img src="https://i.namu.wiki/i/8FCgNqlkK-QnA_6-52ZbfFJ_Wz_Gsm9zkPybokRMl8R0H4ZgUL0wu1lggVUIHhEwIxGXPOYR9gw9RDFxiW46Eg.svg" alt="연세대학교 로고" class="yonsei-logo">
+                <p class="text-xs text-gray-400 font-medium">© JS</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 퀴즈 화면 (Quiz Section) -->
+    <section id="quiz-section" class="card bg-white p-6 rounded-xl transition-all duration-500 w-full max-w-md hidden">
+        <!-- 퀴즈 영역 -->
+        <div id="question-area">
+            <!-- 질문과 보기가 JS로 주입됩니다 -->
+        </div>
+
+        <div class="mt-8 flex justify-between items-center">
+            <p id="progress-text" class="text-sm font-medium text-purple-600">1/15</p>
+            <button id="next-button" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300 transform active:scale-95 disabled:bg-gray-300 disabled:cursor-not-allowed" onclick="handleNext()">
+                다음
+            </button>
+        </div>
+    </section>
+
+    <!-- 3. 결과 화면 (Result Section) -->
+    <section id="result-section" class="card bg-white p-6 rounded-xl mt-8 transition-all duration-500 w-full max-w-md hidden">
+        <h2 class="text-2xl font-bold text-gray-800 text-center mb-6 border-b pb-4">
+            결과 분석
+        </h2>
+        <p class="text-center text-gray-500 mb-6">
+            <span id="user-name-display" class="font-bold text-gray-800">참가자</span> 님의<br>세대 공감 & 꼰대력 진단 결과
+        </p>
+
+        <!-- 종합 점수 박스 -->
+        <div class="score-box p-6 rounded-xl text-center mb-8 bg-purple-50 border-purple-200">
+            <h3 class="text-lg font-semibold text-gray-700 mb-2">종합 점수</h3>
+            <p class="text-5xl font-extrabold text-purple-600">
+                <span id="total-score">0</span> <span class="text-2xl text-gray-400">/ 15</span>
+            </p>
+            <p id="total-feedback" class="mt-4 text-gray-800 font-medium whitespace-pre-line">
+                <!-- 피드백 내용 -->
+            </p>
+        </div>
+
+        <!-- 영역별 점수 -->
+        <h3 class="text-xl font-bold text-gray-800 mb-4">영역별 공감 능력</h3>
+        <div id="category-scores" class="space-y-4">
+            <!-- 영역별 점수 바 -->
+        </div>
+
+        <!-- 맞춤형 솔루션 -->
+        <div class="p-6 rounded-xl mt-8 bg-yellow-50 border border-yellow-200">
+            <h3 class="text-xl font-bold text-yellow-800 mb-4 flex items-center">
+                <span class="text-2xl mr-2">💡</span> 맞춤형 관계 회복 솔루션
+            </h3>
+            <p id="solution-feedback" class="text-gray-700 leading-relaxed text-sm">
+                <!-- 솔루션 내용 -->
+            </p>
+        </div>
+        
+        <button class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg mt-6 transition duration-300" onclick="window.location.reload()">
+            다시 테스트하기
+        </button>
+    </section>
+</div>
+
+<script>
+    // --- 데이터 (15문제) ---
+    // [C: Correct]
+    const quizData = [
+        // 1. 언어 격차 (4문항) - 정답 인덱스: 3 (원래 1)
+        { category: "언어 격차", question: "SNS에 운동 후 '오운완'이라고 올렸다면 뜻은?", 
+            options: [
+                {text:"오늘의 운세 완전 안좋음", c:false}, 
+                {text:"오랜만에 운전 연습 완료", c:false}, 
+                {text:"오 마이 갓, 완전 난감", c:false}, 
+                {text:"오늘 운동 완료", c:true} // Correct
+            ] 
+        },
+        // 2. 언어 격차 - 정답 인덱스: 0 (원래 1)
+        { category: "언어 격차", question: "요즘 젊은 세대가 '갓생'을 산다고 할 때, 그들이 추구하는 삶의 방식은?", 
+            options: [
+                {text:"계획을 세워 부지런하고 생산적으로 사는 삶 (God+生)", c:true}, // Correct
+                {text:"매일 새벽까지 놀고 밤늦게 잠드는 게으른 삶", c:false}, 
+                {text:"주변 시선에 개의치 않고 내 마음대로 사는 삶", c:false}, 
+                {text:"신을 믿으며 종교 활동에 집중하는 삶", c:false}
+            ] 
+        },
+        // 3. 언어 격차 - 정답 인덱스: 2 (원래 1)
+        { category: "언어 격차", question: "직장 후배가 메신저로 '점메추 좀 부탁드립니다'라고 메시지를 보냈다면 무슨 뜻인가요?", 
+            options: [
+                {text:"점심시간에 만나서 이야기하자는 약속", c:false}, 
+                {text:"점심시간이 되면 메시지를 보내달라는 요청", c:false}, 
+                {text:"점심 메뉴 추천을 요청하는 것", c:true}, // Correct
+                {text:"점심을 계산해달라는 부탁", c:false}
+            ] 
+        },
+        // 4. 언어 격차 - 정답 인덱스: 1 (원래 1)
+        { category: "언어 격차", question: "과제 벼락치기로 망했다는 학생에게 가장 공감하는 말은?", 
+            options: [
+                {text:"미리미리 안 하고 뭐 했니?", c:false}, 
+                {text:"많이 속상하겠구나. 다음엔 좀 쉬엄쉬엄하자.", c:true}, // Correct
+                {text:"네 인생의 전부가 아니란다.", c:false}, 
+                {text:"솔직히 놀았지?", c:false}
+            ] 
+        },
+        
+        // 5. 문화/기술 이해도 - 정답 인덱스: 3 (원래 1)
+        { category: "문화/기술 이해도", question: "Hartmut Rosa의 '가속사회' 대안으로 제시된, 세계와 나를 '살아있는 관계'로 경험하는 상태를 뜻하는 개념은?", 
+            options: [
+                {text:"몰입 (Flow)", c:false}, 
+                {text:"각성 (Arousal)", c:false}, 
+                {text:"소외 (Alienation)", c:false}, 
+                {text:"공명 (Resonance)", c:true} // Correct
+            ] 
+        },
+        // 6. 문화/기술 이해도 - 정답 인덱스: 0 (원래 1)
+        { category: "문화/기술 이해도", question: "danah boyd가 말한, 청소년의 온라인 활동에 대한 기성세대의 흔한 오해는?", 
+            options: [
+                {text:"시간 낭비 및 중독", c:true}, // Correct
+                {text:"미래 준비 활동", c:false}, 
+                {text:"사회적 학습", c:false}, 
+                {text:"자율성 훈련", c:false}
+            ] 
+        },
+        // 7. 문화/기술 이해도 - 정답 인덱스: 2 (원래 1)
+        { category: "문화/기술 이해도", question: "Sherry Turkle이 말한, 디지털 기기로 인해 감소하는 핵심 능력은?", 
+            options: [
+                {text:"인지 능력", c:false}, 
+                {text:"정보 검색 능력", c:false}, 
+                {text:"공감 (Empathy)", c:true}, // Correct
+                {text:"멀티태스킹", c:false}
+            ] 
+        },
+        // 8. 문화/기술 이해도 - 정답 인덱스: 0 (원래 0)
+        { category: "문화/기술 이해도", question: "청소년 세대가 주로 활용하는 '유연하고 다양한' 연결 형태를 설명하는 개념은?", 
+            options: [
+                {text:"약한 연결 (Weak Ties)", c:true}, // Correct
+                {text:"강한 연결 (Strong Ties)", c:false}, 
+                {text:"혈연 중심", c:false}, 
+                {text:"지연 중심", c:false}
+            ] 
+        },
+        
+        // 9. 가치관/윤리/공동체 공감 - 정답 인덱스: 3 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "청소년이 '인스타그램은 내 일상을 공유하고 친구들과 연결되는 공간이에요'라고 말했을 때, 기성세대의 가장 적절한 '공감적 번역'은 무엇일까요?", 
+            options: [
+                {text:"결국 시간 낭비일 뿐이다. 이제 그만해야지.", c:false}, 
+                {text:"스마트폰 중독을 합리화하는 변명일 뿐이다.", c:false}, 
+                {text:"개인정보 유출 위험을 인지하고 있다는 뜻이다.", c:false}, 
+                {text:"우리 세대의 전화 통화나 편지 쓰기와 같은 중요한 사회 활동이구나.", c:true} // Correct
+            ] 
+        },
+        // 10. 가치관/윤리/공동체 공감 - 정답 인덱스: 0 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "부모가 '게임만 하면 공부는 언제 하니?'라고 했을 때, 청소년이 속으로 하는 가장 공감적인 '관점 번역'은?", 
+            options: [
+                {text:"내 미래를 걱정하시는구나. 하지만 게임은 내게 스트레스 해소와 친구 관계의 중요한 부분이다.", c:true}, // Correct
+                {text:"내가 게임만 하는 건 다 부모님 때문이다.", c:false}, 
+                {text:"공부하는 척만 하고 게임해야겠다.", c:false}, 
+                {text:"나의 진정한 꿈은 프로게이머가 되는 것이다.", c:false}
+            ] 
+        },
+        // 11. 가치관/윤리/공동체 공감 - 정답 인덱스: 2 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "세대 간 단절이 심화될 때 나타나는 사회적 결과 중 '공공선 약화'의 예시로 가장 적절한 것은?", 
+            options: [
+                {text:"층간 소음 문제 해결을 위해 이웃 간 협력이 증가한다.", c:false}, 
+                {text:"지역 사회 봉사 활동 참여율이 증가한다.", c:false}, 
+                {text:"개인의 이익보다 규칙을 지키는 사람이 손해 본다고 느끼게 되어 사회적 연대가 약해진다.", c:true}, // Correct
+                {text:"정부 정책에 대한 세대 간 지지율 격차가 줄어든다.", c:false}
+            ] 
+        },
+        // 12. 가치관/윤리/공동체 공감 - 정답 인덱스: 3 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "세대 간 대화 장애물인 '선입견과 고정관념'을 극복하기 위한 가장 효과적인 첫 번째 태도는?", 
+            options: [
+                {text:"논리적 오류가 없는지 팩트체크부터 한다.", c:false}, 
+                {text:"과거 자신의 성공 경험을 공유하여 모범을 보인다.", c:false}, 
+                {text:"문제 상황에 대한 즉각적이고 구체적인 해결책을 제시한다.", c:false}, 
+                {text:"판단을 유보하고 '호기심'을 갖고 진심으로 상대방을 이해하려는 태도를 보인다.", c:true} // Correct
+            ] 
+        },
+        // 13. 가치관/윤리/공동체 공감 - 정답 인덱스: 0 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "Margaret Mead가 주장한, 급격한 변화로 인해 어른이 아이에게 배워야 하는 미래지향적 사회 모델은?", 
+            options: [
+                {text:"선형적 사회 (Prefigurative Society)", c:true}, // Correct
+                {text:"후행적 사회", c:false}, 
+                {text:"공형적 사회", c:false}, 
+                {text:"전통 사회", c:false}
+            ] 
+        },
+        // 14. 가치관/윤리/공동체 공감 - 정답 인덱스: 0 (원래 0)
+        { category: "가치관/윤리/공동체 공감", question: "Dennis Thompson이 비판한, 단기적 이익만 추구하고 미래 세대에게 환경/재정적 부담을 전가하는 정치적 성향은?", 
+            options: [
+                {text:"정치적 현재주의 (Political Presentism)", c:true}, // Correct
+                {text:"민주적 신탁", c:false}, 
+                {text:"공리주의", c:false}, 
+                {text:"사회적 자본", c:false}
+            ] 
+        },
+        // 15. 가치관/윤리/공동체 공감 - 정답 인덱스: 2 (원래 1)
+        { category: "가치관/윤리/공동체 공감", question: "부모님의 '안정적 직장' 조언을 올바르게 '관점 번역'한 것은?", 
+            options: [
+                {text:"돈이 최고라는 뜻이구나.", c:false}, 
+                {text:"내 꿈을 무시하시는구나.", c:false}, 
+                {text:"부모님 세대의 경험상 안정을 걱정하시는구나. 하지만 나는 의미 있는 일을 하고 싶다.", c:true}, // Correct
+                {text:"무조건 따라야겠다.", c:false}
+            ] 
+        },
+    ];
+
+    // --- 상태 변수 ---
+    let currentQuestionIndex = 0;
+    let userAnswers = new Array(quizData.length).fill(null);
+    let userName = "참가자";
+
+    // --- DOM 요소 참조 (안전하게 로드 후 실행됨) ---
+    const startSection = document.getElementById('start-section');
+    const quizSection = document.getElementById('quiz-section');
+    const resultSection = document.getElementById('result-section');
+    const nameInput = document.getElementById('name-input');
+    const questionArea = document.getElementById('question-area');
+    const nextButton = document.getElementById('next-button');
+    const progressText = document.getElementById('progress-text');
+    const userNameDisplay = document.getElementById('user-name-display');
+
+    // --- 기능 함수 ---
+
+    function handleEnterKey(event) {
+        if (event.key === 'Enter') {
+            startQuiz();
+        }
+    }
+
+    function startQuiz() {
+        const inputVal = nameInput.value.trim();
+        if (inputVal) {
+            userName = inputVal;
+        }
+        
+        // 이름 결과창에 미리 세팅
+        userNameDisplay.textContent = userName;
+
+        // 화면 전환 로직
+        startSection.classList.add('hidden'); // 시작 화면 숨김
+        quizSection.classList.remove('hidden'); // 퀴즈 화면 표시
+        
+        // 첫 문제 로드
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        // 마지막 문제 이후면 결과 화면으로
+        if (currentQuestionIndex >= quizData.length) {
+            showResults();
+            return;
+        }
+
+        const qData = quizData[currentQuestionIndex];
+        
+        // 질문 HTML 생성
+        let html = `
+            <div class="mb-6">
+                <span class="inline-block bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full mb-2 font-bold">${qData.category}</span>
+                <p class="text-xl font-bold text-gray-800 leading-snug">Q${currentQuestionIndex + 1}. ${qData.question}</p>
+            </div>
+            <div class="space-y-3">
+        `;
+
+        qData.options.forEach((opt, idx) => {
+            const isChecked = userAnswers[currentQuestionIndex] === idx ? 'checked' : '';
+            // 선택된 항목 스타일링
+            const activeClass = isChecked ? 'border-purple-500 bg-purple-50 ring-1 ring-purple-500' : 'border-gray-200 hover:bg-gray-50';
+            
+            html += `
+                <label class="block cursor-pointer p-4 rounded-lg border transition duration-200 ${activeClass}" onclick="selectAnswer(${idx})">
+                    <div class="flex items-center">
+                        <!-- Custom Radio Button for better mobile UX -->
+                        <div class="w-5 h-5 border-2 border-gray-300 rounded-full flex items-center justify-center mr-3 ${isChecked ? 'border-purple-600' : ''}">
+                            ${isChecked ? '<div class="w-2.5 h-2.5 bg-purple-600 rounded-full"></div>' : ''}
+                        </div>
+                        <span class="text-gray-700 font-medium">${opt.text}</span>
+                    </div>
+                </label>
+            `;
+        });
+        html += `</div>`;
+
+        questionArea.innerHTML = html;
+        progressText.textContent = `${currentQuestionIndex + 1} / ${quizData.length}`;
+        
+        // 버튼 상태 업데이트
+        if (userAnswers[currentQuestionIndex] === null) {
+            nextButton.disabled = true;
+            nextButton.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+            nextButton.disabled = false;
+            nextButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextButton.textContent = (currentQuestionIndex === quizData.length - 1) ? "결과 보기" : "다음";
+        }
+    }
+
+    function selectAnswer(idx) {
+        userAnswers[currentQuestionIndex] = idx;
+        loadQuestion(); // 다시 로드하여 스타일 업데이트
+    }
+
+    function handleNext() {
+        if (userAnswers[currentQuestionIndex] !== null) {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+    }
+
+    // --- 결과 계산 및 표시 함수 ---
+
+    function showResults() {
+        quizSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+
+        let totalScore = 0;
+        let categories = {}; // { "언어 격차": {score:0, max:0}, ... }
+
+        // 점수 계산
+        quizData.forEach((q, qIdx) => {
+            if (!categories[q.category]) categories[q.category] = { score: 0, max: 0 };
+            categories[q.category].max++;
+
+            const userPick = userAnswers[qIdx];
+            if (userPick !== null && q.options[userPick].c === true) {
+                totalScore++;
+                categories[q.category].score++;
+            }
+        });
+
+        // 종합 점수 표시
+        document.getElementById('total-score').textContent = totalScore;
+        
+        // 피드백 생성
+        const totalFeedbackElement = document.getElementById('total-feedback');
+        if (totalScore >= 12) {
+            totalFeedbackElement.innerHTML = "🎉 <b>세대 공감 마스터!</b>\n꼰대력 0%! 완벽한 소통 능력을 갖추셨군요. 당신의 공감 능력은 최상위 수준입니다.";
+        } else if (totalScore >= 8) {
+            totalFeedbackElement.innerHTML = "😊 <b>소통 노력형!</b>\n공감하려 노력하지만, 가끔 오해가 생길 수 있어요. 적극적인 학습으로 관계를 심화할 수 있습니다.";
+        } else {
+            totalFeedbackElement.innerHTML = "🚨 <b>세대 단절 주의!</b>\n'라떼는 말이야...'는 이제 그만! 적극적인 '관점 번역'과 '상호 학습'이 시급합니다.";
+        }
+
+        // 영역별 점수 바 생성
+        const catContainer = document.getElementById('category-scores');
+        catContainer.innerHTML = '';
+        
+        let lowestCategory = '';
+        let lowestPercent = 101; // Max possible value is 100
+        let lowestScore = -1;
+        let isFirst = true;
+
+        for (const [catName, data] of Object.entries(categories)) {
+            const percent = Math.round((data.score / data.max) * 100);
+            
+            // 최약점 찾기: 점수가 낮을수록, 점수가 같으면 문항 수가 많아 개선 여지가 클수록 우선
+            if (isFirst || data.score < lowestScore || (data.score === lowestScore && data.max > categories[lowestCategory].max)) {
+                lowestPercent = percent;
+                lowestCategory = catName;
+                lowestScore = data.score;
+                isFirst = false;
+            }
+
+            // 색상 결정
+            let colorClass = 'bg-purple-600';
+            if (percent < 50) colorClass = 'bg-red-500';
+            else if (percent < 80) colorClass = 'bg-yellow-500';
+            else colorClass = 'bg-green-500';
+
+            catContainer.innerHTML += `
+                <div>
+                    <div class="flex justify-between items-center mb-1 text-sm">
+                        <span class="font-semibold text-gray-700">${catName}</span>
+                        <span class="font-bold text-gray-800">${data.score} / ${data.max} (${percent}%)</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill ${colorClass}" style="width: ${percent}%;"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 솔루션 생성
+        const solElement = document.getElementById('solution-feedback');
+        let solText = "";
+        
+        if (totalScore === quizData.length) {
+            solText = "완벽합니다! 당신은 세대 간 관계 복원의 멘토입니다. 주변에 당신의 공감 노하우를 전파해주세요.";
+        } else {
+            if (lowestCategory === "언어 격차") {
+                solText = "<b>[언어 장벽 주의]</b> 줄임말이나 신조어를 단순히 재미로 치부하지 말고, 청소년 세대의 '문화'를 이해하는 창구로 생각하고 관심을 가져보세요. 특히 '갓생'과 같은 가치관을 담은 신조어에 주목하여, 그들의 삶의 방식을 존중하려는 노력이 필요합니다.";
+            } else if (lowestCategory === "문화/기술 이해도") {
+                solText = "<b>[구조적 이해 필요]</b> '가속사회'와 '네트워크 사회'가 세대 간 격차를 만드는 구조적 원인에 대한 인지도를 높여야 합니다. 청소년의 온라인 활동을 '시간 낭비'로만 보지 말고, 그들만의 '사회적 공간'임을 인정해주세요.";
+            } else { // 가치관/윤리/공동체 공감
+                solText = "<b>[관점 번역 및 공동체 윤리 시급]</b> '나 때는 말이야' 대신 '호기심'을 갖고 상대방의 입장에서 질문하는 습관을 들이세요. 특히 SNS 활동이나 게임에 대한 부모 세대의 관점을 '번역'하여 이해하는 훈련이 필요합니다. 공동체 약화 문제에 대한 인식을 높이고, 어른과 아이가 서로 가르치고 배우는 '상호학습 윤리'를 실천해야 합니다.";
+            }
+        }
+        solElement.innerHTML = solText;
+        
+        // 스크롤 상단으로
+        window.scrollTo(0,0);
+    }
+
+    // --- Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Show start screen, hide others
+        startSection.classList.remove('hidden');
+        quizSection.classList.add('hidden');
+        resultSection.classList.add('hidden');
+    });
+
+</script>
+
+</body>
+</html>
